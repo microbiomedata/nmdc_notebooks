@@ -146,15 +146,27 @@ get_collection_by_id <- function(id) {
 # study_id = "nmdc:sty-11-8xdqsn54"
 # study_id must include the "nmdc:" prefix.
 
-get_data_objects_for_study <- function(study_id) {
+get_data_objects_for_study <- function(study_id,
+                                       include_superseded = TRUE,
+                                       include_failed = TRUE) {
   # Create API endpoint URL
   url <- paste0("https://api.microbiomedata.org/data_objects/study/", study_id)
   
-  # Retrieve the JSON result from the API endpoint URL
-  response <- jsonlite::fromJSON(URLencode(url, repeated = TRUE))
+  # Include superseded and failed records to preserve the previous endpoint behavior
+  response <- httr::GET(
+    url,
+    query = list(
+      include_superseded = include_superseded,
+      include_failed = include_failed
+    )
+  )
+  httr::stop_for_status(response)
+  response_data <- jsonlite::fromJSON(
+    httr::content(response, as = "text", encoding = "UTF-8")
+  )
   
   # Response is a nested dataframe, return flattened
-  return(unnest(response, cols = c(data_objects)))
+  return(unnest(response_data, cols = c(data_objects)))
 }
 
 # This function takes a vector of processed sample and/or biosample IDs and 
